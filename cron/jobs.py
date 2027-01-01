@@ -2566,6 +2566,8 @@ def mark_job_run(
 
         extra = extra_fire.is_extra(job)  # read before the outcome clears the claim
         held = extra_fire.held_markers(job) if extra else {}
+        if extra:
+            clock_correction.keep_proof(job, datetime.fromisoformat(now))
         _record_run_outcome(job, success, error, delivery_error, status, now, silent=silent)
         job.update(held)  # a run-now queued mid-run is its own fire, not this one
         if execution_id is not None:  # retire ids recovery can no longer replay; latest stays last
@@ -2812,6 +2814,8 @@ def claim_job_for_fire(
             return False
         if force:
             _activate_job_record(job)
+        if manual_fire:
+            clock_correction.keep_proof(job, now)
         # Per-acquisition token: a process may legitimately reclaim its own stale lease, and the
         # previous runner must not heartbeat the new claim merely because hostname + PID match.
         job["fire_claim"] = {"at": now.isoformat(), "by": f"{_machine_id()}:{uuid.uuid4().hex}"}
